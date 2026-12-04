@@ -1,0 +1,15 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Página no encontrada · TechGear{% endblock %}
+{% block contenido %}
+<div class="jp-card text-center py-5 px-4 mx-auto" style="max-width: 540px;">
+  <div class="jp-icon-pill jp-icon-pill-lg jp-icon-pill-accent mx-auto mb-3">
+    <i class="bi bi-signpost-split"></i>
+  </div>
+  <div class="jp-serif display-3 mb-1" style="color: var(--jp-pine);">404</div>
+  <h1 class="h4 mb-2">Ruta no encontrada</h1>
+  <p class="text-body-secondary mb-4">El enlace puede haber cambiado o el producto ya no está en el catálogo.</p>
+  <a href="{% url 'catalogo' %}" class="btn btn-primary px-4">
+    <i class="bi bi-compass me-2"></i>Volver a explorar
+  </a>
+</div>
+{% endblock %}

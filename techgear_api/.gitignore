@@ -1,0 +1,10 @@
+# Entornos virtuales
+venv/
+.venv/
+
+# Variables de entorno (contienen credenciales, NO se suben)
+.env
+
+# Python
+__pycache__/
+*.pyc

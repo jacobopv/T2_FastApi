@@ -1,0 +1,129 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Pedidos · Panel Admin · TechGear{% endblock %}
+{% block contenido %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="badge rounded-pill jp-tag-accent px-3 py-2 mb-2">Espacio de Administración</span>
+    <h1 class="h2 mb-1">Control de pedidos</h1>
+    <p class="text-body-secondary mb-0">Supervisa órdenes de clientes y actualiza estados de despacho.</p>
+  </div>
+  <a href="{% url 'dashboard' %}" class="btn btn-soft">
+    <i class="bi bi-boxes me-2"></i>Volver al inventario
+  </a>
+</div>
+
+{% if pedidos %}
+  <!-- Barra de filtros interactivos con contadores -->
+  <div class="jp-card p-3 mb-4 d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Filtrar pedidos por estado">
+    <button type="button" class="btn btn-sm rounded-pill px-3 btn-primary" data-filtro="todos">
+      Todos <span class="badge rounded-pill bg-white text-dark ms-1 n">0</span>
+    </button>
+    <button type="button" class="btn btn-sm rounded-pill px-3 btn-soft" data-filtro="pendiente">
+      Pendientes <span class="badge rounded-pill bg-white text-dark ms-1 n">0</span>
+    </button>
+    <button type="button" class="btn btn-sm rounded-pill px-3 btn-soft" data-filtro="enviado">
+      Enviados <span class="badge rounded-pill bg-white text-dark ms-1 n">0</span>
+    </button>
+    <button type="button" class="btn btn-sm rounded-pill px-3 btn-soft" data-filtro="entregado">
+      Entregados <span class="badge rounded-pill bg-white text-dark ms-1 n">0</span>
+    </button>
+    <button type="button" class="btn btn-sm rounded-pill px-3 btn-soft" data-filtro="cancelado">
+      Cancelados <span class="badge rounded-pill bg-white text-dark ms-1 n">0</span>
+    </button>
+  </div>
+
+  <!-- Cuadrícula de tarjetas de pedidos en 2 columnas -->
+  <div class="row g-4">
+    {% for p in pedidos %}
+      <div class="col-12 col-lg-6" data-estado="{{ p.estado }}">
+        <article class="jp-card jp-order-card jp-order-{{ p.estado }} h-100 d-flex flex-column overflow-hidden">
+          <div class="p-4 pb-3 border-bottom d-flex justify-content-between align-items-start gap-2">
+            <div class="d-flex align-items-center gap-3">
+              <span class="jp-avatar jp-avatar-md">{{ p.cliente|default:"C"|slice:":1"|upper }}</span>
+              <div>
+                <div class="fw-semibold">{{ p.cliente|default:"Cliente" }}</div>
+                <small class="text-body-secondary jp-mono">#{{ p.id|slice:"-6:"|upper }} · {{ p.fecha|slice:":16"|cut:"T" }}</small>
+              </div>
+            </div>
+            {% include "tienda/_estado_badge.html" with estado=p.estado %}
+          </div>
+
+          <div class="p-4 flex-grow-1">
+            <div class="d-grid gap-2 mb-3">
+              {% for it in p.items %}
+                <div class="d-flex justify-content-between align-items-center small p-2 px-3 rounded-3" style="background: var(--jp-surface-soft);">
+                  <span><i class="bi bi-box-seam me-2" style="color: var(--jp-terracotta);"></i>{{ it.nombre|default:"Producto" }} <strong>×{{ it.cantidad }}</strong></span>
+                  {% if it.precio_unitario %}<span class="jp-mono text-body-secondary">${{ it.precio_unitario|floatformat:"0g" }}</span>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+
+            {% if p.envio %}
+              <div class="small text-body-secondary p-3 rounded-3 border">
+                <i class="bi bi-geo-alt-fill text-primary me-1"></i>
+                <strong>{{ p.envio.ciudad }}:</strong> {{ p.envio.direccion }} · Tel. {{ p.envio.telefono }}
+                {% if p.envio.observaciones %}<div class="fst-italic mt-1">"{{ p.envio.observaciones }}"</div>{% endif %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="px-4 py-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: var(--jp-surface-soft);">
+            <div>
+              <small class="text-body-secondary d-block lh-1">Total</small>
+              <strong class="jp-price fs-5">${{ p.total|floatformat:"0g" }}</strong>
+            </div>
+
+            {% if p.estado != "cancelado" %}
+              <form method="post" action="{% url 'admin_pedido_estado' p.id %}" class="d-flex gap-2">
+                {% csrf_token %}
+                <select name="estado" class="form-select form-select-sm" aria-label="Estado del pedido">
+                  {% for e in estados %}
+                    <option value="{{ e }}" {% if e == p.estado %}selected{% endif %}>{{ e|capfirst }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm px-3 text-nowrap">
+                  <i class="bi bi-check2 me-1"></i>Actualizar
+                </button>
+              </form>
+            {% else %}
+              <span class="small text-body-secondary">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Stock reintegrado
+              </span>
+            {% endif %}
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="jp-card text-center py-5 px-4">
+    <div class="jp-icon-pill jp-icon-pill-lg mx-auto mb-3"><i class="bi bi-clipboard2-check"></i></div>
+    <h2 class="h4">Sin pedidos registrados</h2>
+    <p class="text-body-secondary mb-0">Las órdenes realizadas por los clientes aparecerán en este tablero.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const filtros = document.querySelectorAll("[data-filtro]");
+  const tarjetas = document.querySelectorAll("[data-estado]");
+
+  function aplicar(f) {
+    tarjetas.forEach((t) => t.classList.toggle("d-none", f !== "todos" && t.dataset.estado !== f));
+    filtros.forEach((b) => {
+      const activo = b.dataset.filtro === f;
+      b.classList.toggle("btn-primary", activo);
+      b.classList.toggle("btn-soft", !activo);
+    });
+  }
+
+  filtros.forEach((b) => {
+    const f = b.dataset.filtro;
+    const n = f === "todos" ? tarjetas.length : Array.from(tarjetas).filter((t) => t.dataset.estado === f).length;
+    b.querySelector(".n").textContent = n;
+    b.addEventListener("click", () => aplicar(f));
+  });
+</script>
+{% endblock %}

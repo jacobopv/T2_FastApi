@@ -1,0 +1,125 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}{% if modo == "editar" %}Editar producto{% else %}Nuevo producto{% endif %} · TechGear{% endblock %}
+{% block contenido %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none"><i class="bi bi-boxes me-1"></i>Inventario</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% if modo == "editar" %}Editar producto{% else %}Nuevo producto{% endif %}</li>
+  </ol>
+</nav>
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div class="jp-icon-pill jp-icon-pill-lg jp-icon-pill-accent">
+    <i class="bi {% if modo == 'editar' %}bi-pencil-square{% else %}bi-plus-square{% endif %}"></i>
+  </div>
+  <div>
+    <h1 class="h2 mb-0">{% if modo == "editar" %}Editar producto{% else %}Registrar nuevo producto{% endif %}</h1>
+    <p class="text-body-secondary small mb-0">Completa la ficha técnica y carga una fotografía nítida.</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="row g-4">
+    <!-- Izquierda: Carga y vista previa de imagen -->
+    <div class="col-lg-4">
+      <div class="jp-card p-4 h-100">
+        <h2 class="h6 mb-3"><i class="bi bi-camera me-2"></i>Imagen del producto</h2>
+        <div class="jp-upload-zone ratio ratio-1x1 mb-3" id="caja-foto">
+          <div class="jp-img-ph">
+            <i class="bi bi-cloud-arrow-up display-4"></i>
+            <small>Vista previa</small>
+          </div>
+          {% if producto.imagen %}
+            <img id="vista-previa" src="{{ producto.imagen }}" alt="Foto actual" class="object-fit-cover w-100 h-100" onerror="this.remove()">
+          {% endif %}
+        </div>
+        <input type="file" name="foto" id="foto" class="form-control"
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+               {% if modo != "editar" %}required{% endif %}>
+        <div class="form-text" id="ayuda-foto">
+          JPG, PNG o WEBP (máx. 2 MB).{% if modo == "editar" %} Déjalo vacío para conservar la imagen actual.{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Derecha: Campos del producto -->
+    <div class="col-lg-8">
+      <div class="jp-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h2 class="h6 mb-4"><i class="bi bi-sliders me-2"></i>Especificaciones</h2>
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="nombre" class="form-label">Nombre del producto</label>
+              <input type="text" name="nombre" id="nombre" class="form-control" value="{{ producto.nombre }}"
+                     placeholder="Ej. Teclado Mecánico 75% Inalámbrico" minlength="2" required>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="categoria" class="form-label">Categoría</label>
+              <input type="text" name="categoria" id="categoria" class="form-control" value="{{ producto.categoria }}"
+                     placeholder="Teclados, Mouse, Audio..." required>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <label for="precio" class="form-label">Precio</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="text" inputmode="decimal" name="precio" id="precio" class="form-control jp-mono"
+                       pattern="[0-9]+([.,][0-9]{1,2})?" value="{{ producto.precio }}" required>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+              <label for="stock" class="form-label">Stock</label>
+              <input type="number" name="stock" id="stock" class="form-control jp-mono" min="0" step="1"
+                     value="{{ producto.stock }}" required>
+            </div>
+
+            <div class="col-12">
+              <label for="descripcion" class="form-label">Descripción</label>
+              <textarea name="descripcion" id="descripcion" rows="5" class="form-control"
+                        placeholder="Describe características clave, materiales y compatibilidad...">{{ producto.descripcion }}</textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+          <a href="{% url 'dashboard' %}" class="btn btn-soft px-4">Cancelar</a>
+          <button type="submit" class="btn btn-accent px-4">
+            <i class="bi bi-check2-circle me-2"></i>{% if modo == "editar" %}Guardar cambios{% else %}Publicar producto{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const inputFoto = document.getElementById("foto");
+  const cajaFoto = document.getElementById("caja-foto");
+  const MAX_MB = 2;
+
+  inputFoto.addEventListener("change", () => {
+    const archivo = inputFoto.files[0];
+    inputFoto.setCustomValidity("");
+    if (!archivo) return;
+    if (archivo.size > MAX_MB * 1024 * 1024) {
+      inputFoto.setCustomValidity("La foto no puede pesar más de " + MAX_MB + " MB.");
+      inputFoto.reportValidity();
+      return;
+    }
+    let img = document.getElementById("vista-previa");
+    if (!img) {
+      img = document.createElement("img");
+      img.id = "vista-previa";
+      img.className = "object-fit-cover w-100 h-100";
+      cajaFoto.appendChild(img);
+    }
+    img.src = URL.createObjectURL(archivo);
+  });
+</script>
+{% endblock %}

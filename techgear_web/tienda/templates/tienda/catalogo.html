@@ -1,0 +1,192 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Catálogo · TechGear por Jacobo Paniagua{% endblock %}
+{% block contenido %}
+
+<!-- Hero editorial asimétrico en 2 columnas -->
+<section class="row g-4 align-items-stretch mb-5">
+  <div class="col-lg-7">
+    <div class="jp-card h-100 p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div>
+        <span class="badge rounded-pill jp-tag-accent px-3 py-2 mb-3">
+          <i class="bi bi-sparkles me-1"></i>Colección Tecnológica 2026
+        </span>
+        <h1 class="display-5 mb-3 lh-sm">
+          Hardware de precisión para crear, estudiar y jugar.
+        </h1>
+        <p class="text-body-secondary fs-6 mb-4" style="max-width: 520px;">
+          Explora nuestra selección curada de periféricos y accesorios. Compra directa en segundos y haz seguimiento a cada envío desde tu cuenta.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-3 pt-2 border-top">
+        <div class="d-flex align-items-center gap-2 small">
+          <span class="jp-icon-pill" style="width:34px;height:34px;font-size:.95rem;"><i class="bi bi-shield-check"></i></span>
+          <span>Stock verificado en vivo</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 small">
+          <span class="jp-icon-pill jp-icon-pill-accent" style="width:34px;height:34px;font-size:.95rem;"><i class="bi bi-lightning-charge"></i></span>
+          <span>Pedido inmediato</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 small">
+          <span class="jp-icon-pill" style="width:34px;height:34px;font-size:.95rem;"><i class="bi bi-truck"></i></span>
+          <span>Envío a domicilio</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="jp-card-pine h-100 p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <span class="small text-uppercase fw-semibold opacity-75" style="letter-spacing: 0.08em;">Buscador rápido</span>
+          <span class="badge rounded-pill jp-mono px-3 py-2" style="background: rgba(255,255,255,0.12); color: #f6f2eb;">
+            {{ total_catalogo|default:productos|length }} ref.
+          </span>
+        </div>
+        <h2 class="h3 text-white mb-3">¿Qué equipo estás buscando hoy?</h2>
+        <form method="get" role="search" class="mb-3">
+          {% if categoria_activa %}<input type="hidden" name="categoria" value="{{ categoria_activa }}">{% endif %}
+          <div class="input-group input-group-lg shadow-sm">
+            <input type="search" name="q" value="{{ q }}" class="form-control border-0"
+                   placeholder="Teclado, mouse, diadema..." aria-label="Buscar producto">
+            <button class="btn btn-accent px-4" type="submit" aria-label="Buscar">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {% if categorias %}
+        <div class="pt-2">
+          <div class="small opacity-75 mb-2">Categorías destacadas:</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for c in categorias|slice:":5" %}
+              <a href="?categoria={{ c|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"
+                 class="badge rounded-pill text-decoration-none px-3 py-2 {% if c == categoria_activa %}bg-white text-dark{% else %}text-white{% endif %}"
+                 style="{% if c != categoria_activa %}background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.18);{% endif %}">
+                {{ c }}
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Layout con barra lateral de filtros + vitrina de productos -->
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <div class="jp-card p-3 p-md-4 sticky-lg-top" style="top: 5.5rem;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 mb-0 text-uppercase" style="letter-spacing: 0.06em;">Categorías</h2>
+        {% if categoria_activa or q %}
+          <a href="{% url 'catalogo' %}" class="small text-decoration-none fw-semibold" style="color: var(--jp-terracotta);">Limpiar</a>
+        {% endif %}
+      </div>
+
+      <nav class="d-grid gap-1" aria-label="Filtrar por categoría">
+        <a href="{% url 'catalogo' %}{% if q %}?q={{ q|urlencode }}{% endif %}"
+           class="jp-sidebar-link {% if not categoria_activa %}active{% endif %}">
+          <span><i class="bi bi-grid-1x2 me-2"></i>Todos los productos</span>
+          <i class="bi bi-chevron-right small opacity-50"></i>
+        </a>
+        {% for c in categorias %}
+          <a href="?categoria={{ c|urlencode }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}"
+             class="jp-sidebar-link {% if c == categoria_activa %}active{% endif %}">
+            <span><i class="bi bi-tag me-2"></i>{{ c }}</span>
+            <i class="bi bi-chevron-right small opacity-50"></i>
+          </a>
+        {% endfor %}
+      </nav>
+
+      <div class="mt-4 pt-3 border-top">
+        <div class="d-flex justify-content-between align-items-center small text-body-secondary">
+          <span>Mostrando</span>
+          <strong class="jp-mono text-dark">{{ productos|length }} resultado{{ productos|length|pluralize }}</strong>
+        </div>
+        {% if q %}
+          <div class="mt-2 small">
+            Búsqueda: <span class="badge jp-tag-accent rounded-pill">"{{ q }}"</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="col-lg-9">
+    {% if productos %}
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+        {% for p in productos %}
+          <div class="col">
+            <article class="card jp-card jp-product h-100 border {% if p.stock <= 0 %}jp-soldout{% endif %}">
+              <div class="jp-img-box">
+                <div class="ratio ratio-4x3">
+                  <div class="jp-img-ph">
+                    <i class="bi bi-image fs-1"></i>
+                    <small>Sin imagen</small>
+                  </div>
+                  {% if p.imagen %}
+                    <img src="{{ p.imagen }}" alt="{{ p.nombre }}" loading="lazy" onerror="this.remove()">
+                  {% endif %}
+                </div>
+                <span class="badge rounded-pill jp-tag position-absolute top-0 start-0 m-3 px-3 py-2">
+                  {{ p.categoria }}
+                </span>
+                {% if p.stock <= 0 %}
+                  <span class="badge rounded-pill text-bg-danger position-absolute bottom-0 end-0 m-3 px-3 py-2">
+                    <i class="bi bi-slash-circle me-1"></i>Agotado
+                  </span>
+                {% elif p.stock <= 5 %}
+                  <span class="badge rounded-pill text-bg-warning position-absolute bottom-0 end-0 m-3 px-3 py-2">
+                    <i class="bi bi-fire me-1"></i>Últimas {{ p.stock }}
+                  </span>
+                {% endif %}
+              </div>
+
+              <div class="card-body d-flex flex-column p-4">
+                <h3 class="h5 mb-2 jp-clamp-2">
+                  <a href="{% url 'producto_detalle' p.id %}" class="text-reset text-decoration-none stretched-link">
+                    {{ p.nombre }}
+                  </a>
+                </h3>
+                <p class="small text-body-secondary jp-clamp-2 mb-4">
+                  {{ p.descripcion|default:"Equipo tecnológico disponible para compra inmediata." }}
+                </p>
+
+                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-end">
+                  <div>
+                    <small class="text-body-secondary d-block" style="font-size: 0.72rem;">Precio</small>
+                    <span class="jp-price fs-5">${{ p.precio|floatformat:"0g" }}</span>
+                  </div>
+                  <div class="text-end">
+                    {% if p.stock > 5 %}
+                      <small class="d-block text-success fw-semibold mb-1" style="font-size: 0.74rem;">
+                        <i class="bi bi-dot"></i>{{ p.stock }} en stock
+                      </small>
+                    {% endif %}
+                    <span class="small fw-semibold" style="color: var(--jp-terracotta);">
+                      Ver detalle <i class="bi bi-arrow-right-short"></i>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="jp-card text-center py-5 px-4">
+        <div class="jp-icon-pill jp-icon-pill-lg jp-icon-pill-accent mx-auto mb-3">
+          <i class="bi bi-search"></i>
+        </div>
+        <h2 class="h4 mb-2">No encontramos coincidencias</h2>
+        <p class="text-body-secondary mb-4">Prueba con otro término de búsqueda o vuelve al catálogo completo.</p>
+        <a href="{% url 'catalogo' %}" class="btn btn-primary px-4">
+          <i class="bi bi-arrow-counterclockwise me-2"></i>Mostrar todo el catálogo
+        </a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

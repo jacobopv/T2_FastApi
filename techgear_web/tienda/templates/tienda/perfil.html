@@ -1,0 +1,72 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Mi perfil · TechGear{% endblock %}
+{% block contenido %}
+<div class="row g-4 align-items-stretch">
+  <!-- Tarjeta de identidad -->
+  <div class="col-lg-4">
+    <div class="jp-card-pine h-100 p-4 p-md-5 text-center d-flex flex-column justify-content-center align-items-center">
+      <div class="jp-avatar jp-avatar-xl mb-3">{{ perfil.nombre|slice:":1"|upper }}</div>
+      <h1 class="h3 text-white mb-2">{{ perfil.nombre }}</h1>
+      {% if perfil.rol == "admin" %}
+        <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(212,85,43,0.3); color: #ffd4c6; border: 1px solid rgba(212,85,43,0.5);">
+          <i class="bi bi-shield-check me-1"></i>Administrador
+        </span>
+      {% else %}
+        <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(255,255,255,0.16); color: #f6f2eb;">
+          <i class="bi bi-person-check me-1"></i>Cliente verificado
+        </span>
+      {% endif %}
+      <p class="small opacity-75 text-break mb-0">{{ perfil.email }}</p>
+    </div>
+  </div>
+
+  <!-- Datos de la cuenta y accesos rápidos -->
+  <div class="col-lg-8">
+    <div class="jp-card h-100 p-4 p-md-5 d-flex flex-column justify-content-between">
+      <div>
+        <h2 class="h4 mb-1">Información de tu cuenta</h2>
+        <p class="text-body-secondary small mb-4">Datos sincronizados directamente con el endpoint <code>/usuarios/me</code>.</p>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <div class="p-3 rounded-4 border" style="background: var(--jp-surface-soft);">
+              <small class="text-body-secondary d-block mb-1"><i class="bi bi-person me-1"></i>Nombre</small>
+              <div class="fw-semibold">{{ perfil.nombre }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded-4 border" style="background: var(--jp-surface-soft);">
+              <small class="text-body-secondary d-block mb-1"><i class="bi bi-shield-lock me-1"></i>Rol asignado</small>
+              <div class="fw-semibold">{% if perfil.rol == "admin" %}Administrador{% else %}Cliente{% endif %}</div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-3 rounded-4 border" style="background: var(--jp-surface-soft);">
+              <small class="text-body-secondary d-block mb-1"><i class="bi bi-envelope me-1"></i>Correo electrónico</small>
+              <div class="fw-semibold text-break">{{ perfil.email }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+        {% if perfil.rol == "admin" %}
+          <a href="{% url 'dashboard' %}" class="btn btn-primary px-4">
+            <i class="bi bi-boxes me-2"></i>Gestionar inventario
+          </a>
+          <a href="{% url 'admin_pedidos' %}" class="btn btn-outline-primary px-4">
+            <i class="bi bi-clipboard2-check me-2"></i>Administrar pedidos
+          </a>
+        {% else %}
+          <a href="{% url 'mis_pedidos' %}" class="btn btn-accent px-4">
+            <i class="bi bi-bag-heart me-2"></i>Ver mis pedidos
+          </a>
+          <a href="{% url 'catalogo' %}" class="btn btn-outline-primary px-4">
+            <i class="bi bi-compass me-2"></i>Explorar catálogo
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+[project]
+name = "t2-api-jacobo"
+version = "1.0.0"
+description = "TechGear — Tienda virtual Full-Stack (FastAPI + MongoDB + Django) por Jacobo Paniagua"
+authors = [{ name = "Jacobo Paniagua" }]
+requires-python = ">=3.12"
+dependencies = ["django", "requests"]
+
+[tool.vercel]
+entrypoint = "techgear_web.wsgi:application"

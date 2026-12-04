@@ -1,0 +1,220 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}{{ producto.nombre }} · TechGear{% endblock %}
+{% block contenido %}
+
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'catalogo' %}" class="text-decoration-none"><i class="bi bi-compass me-1"></i>Explorar</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'catalogo' %}?categoria={{ producto.categoria|urlencode }}" class="text-decoration-none">{{ producto.categoria }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ producto.nombre }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4 g-lg-5 align-items-start">
+  <!-- Columna izquierda: Galería + detalles y garantías -->
+  <div class="col-lg-6">
+    <div class="jp-card overflow-hidden mb-4 {% if producto.stock <= 0 %}jp-soldout{% endif %}">
+      <div class="jp-img-box">
+        <div class="ratio ratio-4x3">
+          <div class="jp-img-ph">
+            <i class="bi bi-image display-3"></i>
+            <span>Sin imagen disponible</span>
+          </div>
+          {% if producto.imagen %}
+            <img src="{{ producto.imagen }}" alt="{{ producto.nombre }}" onerror="this.remove()">
+          {% endif %}
+        </div>
+        <span class="badge rounded-pill jp-tag position-absolute top-0 start-0 m-3 px-3 py-2">
+          <i class="bi bi-tag-fill me-1"></i>{{ producto.categoria }}
+        </span>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-4">
+        <div class="jp-card p-3 h-100 text-center">
+          <div class="jp-icon-pill mx-auto mb-2"><i class="bi bi-lightning-charge"></i></div>
+          <div class="fw-semibold small">Compra directa</div>
+          <small class="text-body-secondary">Sin pasos extra</small>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="jp-card p-3 h-100 text-center">
+          <div class="jp-icon-pill jp-icon-pill-accent mx-auto mb-2"><i class="bi bi-truck"></i></div>
+          <div class="fw-semibold small">Envío rápido</div>
+          <small class="text-body-secondary">A tu dirección</small>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="jp-card p-3 h-100 text-center">
+          <div class="jp-icon-pill mx-auto mb-2"><i class="bi bi-patch-check"></i></div>
+          <div class="fw-semibold small">Trazabilidad</div>
+          <small class="text-body-secondary">En Mis pedidos</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Columna derecha: Información + Checkout Express integrado -->
+  <div class="col-lg-6">
+    <div class="jp-card p-4 p-md-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <span class="badge rounded-pill jp-tag-soft px-3 py-2">{{ producto.categoria }}</span>
+        {% if producto.stock <= 0 %}
+          <span class="badge rounded-pill text-bg-danger px-3 py-2"><i class="bi bi-x-circle me-1"></i>Agotado</span>
+        {% elif producto.stock <= 5 %}
+          <span class="badge rounded-pill text-bg-warning px-3 py-2"><i class="bi bi-fire me-1"></i>Quedan {{ producto.stock }} unidades</span>
+        {% else %}
+          <span class="badge rounded-pill text-bg-success px-3 py-2"><i class="bi bi-check-circle-fill me-1"></i>{{ producto.stock }} disponibles</span>
+        {% endif %}
+      </div>
+
+      <h1 class="h2 mb-2">{{ producto.nombre }}</h1>
+      <div class="d-flex align-items-baseline gap-2 mb-3">
+        <span class="jp-price display-6">${{ producto.precio|floatformat:"0g" }}</span>
+        <span class="text-body-secondary small">por unidad</span>
+      </div>
+
+      <p class="text-body-secondary mb-4">{{ producto.descripcion|default:"Sin descripción detallada." }}</p>
+
+      <hr class="my-4">
+
+      {% if producto.stock <= 0 %}
+        <div class="p-4 rounded-4 text-center" style="background-color: var(--jp-surface-soft);">
+          <i class="bi bi-box-seam fs-2 text-body-secondary d-block mb-2"></i>
+          <h2 class="h6 mb-1">Producto agotado temporalmente</h2>
+          <p class="small text-body-secondary mb-3">No hay unidades disponibles en este momento.</p>
+          <button type="button" class="btn btn-secondary w-100" disabled>
+            <i class="bi bi-slash-circle me-2"></i>Producto agotado
+          </button>
+        </div>
+
+      {% elif request.session.token %}
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 class="h5 mb-0"><i class="bi bi-bag-check-fill me-2" style="color: var(--jp-terracotta);"></i>Checkout directo</h2>
+          <div class="text-end">
+            <small class="text-body-secondary d-block lh-1">Total estimado</small>
+            <strong class="jp-price fs-4" id="total">${{ producto.precio|floatformat:"0g" }}</strong>
+          </div>
+        </div>
+
+        {% if error_compra %}
+          <div class="alert alert-danger jp-alert d-flex gap-2 small mb-3" role="alert">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <div>{{ error_compra }}</div>
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'comprar' producto.id %}" id="form-compra">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12 col-sm-5">
+              <label for="cantidad" class="form-label">Cantidad</label>
+              <div class="input-group">
+                <button class="btn btn-soft" type="button" id="menos" aria-label="Restar una unidad"><i class="bi bi-dash"></i></button>
+                <input type="number" name="cantidad" id="cantidad" class="form-control text-center jp-mono fw-semibold"
+                       min="1" max="{{ producto.stock }}" step="1"
+                       value="{{ form.cantidad|default:1 }}"
+                       data-precio="{{ producto.precio|stringformat:'f' }}" required>
+                <button class="btn btn-soft" type="button" id="mas" aria-label="Sumar una unidad"><i class="bi bi-plus"></i></button>
+              </div>
+              <div class="form-text">Máximo {{ producto.stock }} ud.</div>
+            </div>
+
+            <div class="col-12 col-sm-7">
+              <label for="telefono" class="form-label">Teléfono de contacto</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                <input type="tel" name="telefono" id="telefono" class="form-control"
+                       pattern="[0-9 +\(\)\-]{7,20}" maxlength="20" value="{{ form.telefono }}"
+                       placeholder="300 123 4567" required>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-7">
+              <label for="direccion" class="form-label">Dirección de envío</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+                <input type="text" name="direccion" id="direccion" class="form-control"
+                       minlength="5" maxlength="150" value="{{ form.direccion }}"
+                       placeholder="Calle 10 # 5-20, apto 301" required>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-5">
+              <label for="ciudad" class="form-label">Ciudad</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-building"></i></span>
+                <input type="text" name="ciudad" id="ciudad" class="form-control"
+                       maxlength="60" value="{{ form.ciudad }}" placeholder="Medellín" required>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label for="observaciones" class="form-label">Indicaciones de entrega <span class="text-body-secondary fw-normal">(opcional)</span></label>
+              <textarea name="observaciones" id="observaciones" rows="2" maxlength="250"
+                        class="form-control" placeholder="Portería, horario preferido o referencias">{{ form.observaciones }}</textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-accent btn-lg w-100 mt-4 py-3 shadow-sm" id="btn-confirmar">
+            <i class="bi bi-check2-circle me-2"></i>Confirmar pedido ahora
+          </button>
+        </form>
+
+      {% else %}
+        <div class="p-4 rounded-4 text-center" style="background-color: var(--jp-surface-soft);">
+          <div class="jp-icon-pill mx-auto mb-3"><i class="bi bi-person-lock"></i></div>
+          <h2 class="h5 mb-2">Inicia sesión para completar tu compra</h2>
+          <p class="small text-body-secondary mb-4">Tu cuenta te permite registrar la dirección de envío y rastrear tu pedido.</p>
+          <div class="d-grid gap-2">
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar sesión
+            </a>
+            <a href="{% url 'registro' %}" class="btn btn-outline-primary">
+              Crear cuenta nueva
+            </a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if producto.stock > 0 and request.session.token %}
+<script>
+  const form = document.getElementById("form-compra");
+  const cant = document.getElementById("cantidad");
+  const total = document.getElementById("total");
+  const boton = document.getElementById("btn-confirmar");
+
+  const precio = parseFloat(cant.dataset.precio);
+  const max = parseInt(cant.max, 10);
+
+  const actualizar = () => {
+    let n = parseInt(cant.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > max) n = max;
+    total.textContent = "$" + (precio * n).toLocaleString("es-CO", { maximumFractionDigits: 0 });
+  };
+
+  cant.addEventListener("input", actualizar);
+  document.getElementById("menos").addEventListener("click", () => { cant.stepDown(); actualizar(); });
+  document.getElementById("mas").addEventListener("click", () => { cant.stepUp(); actualizar(); });
+  actualizar();
+
+  // Protección contra doble envío
+  const textoOriginal = boton.innerHTML;
+  form.addEventListener("submit", () => {
+    boton.disabled = true;
+    boton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Procesando pedido...';
+  });
+  window.addEventListener("pageshow", () => {
+    boton.disabled = false;
+    boton.innerHTML = textoOriginal;
+  });
+</script>
+{% endif %}
+{% endblock %}

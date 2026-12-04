@@ -1,0 +1,162 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Inventario · Panel Admin · TechGear{% endblock %}
+{% block contenido %}
+
+<!-- Cabecera del espacio de administración -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="badge rounded-pill jp-tag-accent px-3 py-2 mb-2">Espacio de Administración</span>
+    <h1 class="h2 mb-1">Gestión de inventario</h1>
+    <p class="text-body-secondary mb-0">Crea, actualiza y supervisa el catálogo de productos.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'admin_pedidos' %}" class="btn btn-soft">
+      <i class="bi bi-clipboard2-check me-2"></i>Ver pedidos
+    </a>
+    <a href="{% url 'producto_crear' %}" class="btn btn-accent px-4">
+      <i class="bi bi-plus-lg me-2"></i>Nuevo producto
+    </a>
+  </div>
+</div>
+
+<!-- Tarjetas KPI de resumen -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="jp-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-body-secondary fw-medium">Referencias</span>
+        <span class="jp-icon-pill" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-boxes"></i></span>
+      </div>
+      <div class="jp-mono fs-3 fw-semibold">{{ productos|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="jp-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-body-secondary fw-medium">Unidades totales</span>
+        <span class="jp-icon-pill" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-stack"></i></span>
+      </div>
+      <div class="jp-mono fs-3 fw-semibold">{{ unidades_totales|default:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="jp-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-body-secondary fw-medium">Categorías</span>
+        <span class="jp-icon-pill jp-icon-pill-accent" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-tags"></i></span>
+      </div>
+      <div class="jp-mono fs-3 fw-semibold">{{ categorias_count|default:0 }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="jp-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-body-secondary fw-medium">Agotados / Bajos</span>
+        <span class="jp-icon-pill jp-icon-pill-accent" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-exclamation-triangle"></i></span>
+      </div>
+      <div class="jp-mono fs-3 fw-semibold">{{ agotados|default:0 }} <span class="fs-6 text-body-secondary fw-normal">/ {{ bajo_stock|default:0 }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla de inventario -->
+<div class="jp-card overflow-hidden">
+  <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom">
+    <h2 class="h6 mb-0"><i class="bi bi-table me-2"></i>Listado de productos</h2>
+    <span class="badge rounded-pill jp-tag-soft px-3 py-2 jp-mono">{{ productos|length }} items</span>
+  </div>
+
+  {% if productos %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 jp-table">
+        <thead>
+          <tr>
+            <th class="ps-4">Producto</th>
+            <th>Categoría</th>
+            <th class="text-end">Precio</th>
+            <th class="text-center">Disponibilidad</th>
+            <th class="text-end pe-4">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in productos %}
+            <tr>
+              <td class="ps-4">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="jp-thumb">
+                    <div class="jp-img-ph"><i class="bi bi-image"></i></div>
+                    {% if p.imagen %}<img src="{{ p.imagen }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ p.nombre }}</div>
+                    <small class="text-body-secondary jp-mono">#{{ p.id|slice:"-6:"|upper }}</small>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge rounded-pill jp-tag-soft px-3 py-2">{{ p.categoria }}</span></td>
+              <td class="text-end jp-mono fw-semibold">${{ p.precio|floatformat:"0g" }}</td>
+              <td class="text-center">
+                {% if p.stock <= 0 %}
+                  <span class="badge rounded-pill text-bg-danger px-3 py-2">Agotado</span>
+                {% elif p.stock <= 5 %}
+                  <span class="badge rounded-pill text-bg-warning px-3 py-2">{{ p.stock }} ud.</span>
+                {% else %}
+                  <span class="badge rounded-pill text-bg-success px-3 py-2">{{ p.stock }} ud.</span>
+                {% endif %}
+              </td>
+              <td class="text-end pe-4 text-nowrap">
+                <a href="{% url 'producto_editar' p.id %}" class="btn btn-sm btn-soft me-1" title="Editar" aria-label="Editar {{ p.nombre }}">
+                  <i class="bi bi-pencil-square me-1"></i>Editar
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar" aria-label="Eliminar {{ p.nombre }}"
+                        data-bs-toggle="modal" data-bs-target="#modalEliminar"
+                        data-nombre="{{ p.nombre }}" data-action="{% url 'producto_eliminar' p.id %}">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-5 px-4">
+      <div class="jp-icon-pill jp-icon-pill-lg mx-auto mb-3"><i class="bi bi-boxes"></i></div>
+      <h2 class="h5">El inventario está vacío</h2>
+      <p class="text-body-secondary mb-4">Agrega el primer producto para publicarlo en la tienda.</p>
+      <a href="{% url 'producto_crear' %}" class="btn btn-accent px-4"><i class="bi bi-plus-lg me-2"></i>Crear producto</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Modal de confirmación para eliminar -->
+<div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content jp-card border-0">
+      <form method="post" id="form-eliminar">
+        {% csrf_token %}
+        <div class="modal-body text-center p-4">
+          <div class="jp-icon-pill jp-icon-pill-lg jp-icon-pill-accent mx-auto mb-3"><i class="bi bi-trash3"></i></div>
+          <h2 class="h5 mb-2" id="modalEliminarLabel">¿Eliminar producto?</h2>
+          <p class="small text-body-secondary mb-0">Se borrará <strong id="nombre-eliminar"></strong> permanentemente.</p>
+        </div>
+        <div class="modal-footer border-0 justify-content-center pt-0 pb-4 gap-2">
+          <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash3 me-1"></i>Eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const modalEliminar = document.getElementById("modalEliminar");
+  modalEliminar.addEventListener("show.bs.modal", (e) => {
+    const b = e.relatedTarget;
+    document.getElementById("form-eliminar").action = b.dataset.action;
+    document.getElementById("nombre-eliminar").textContent = b.dataset.nombre;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "tienda/base.html" %}
+{% block titulo %}Mis pedidos · TechGear{% endblock %}
+{% block contenido %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="badge rounded-pill jp-tag-soft px-3 py-2 mb-2">Historial de compras</span>
+    <h1 class="h2 mb-1">Mis pedidos</h1>
+    <p class="text-body-secondary mb-0">Consulta el resumen, envío y estado actual de cada orden.</p>
+  </div>
+  <a href="{% url 'catalogo' %}" class="btn btn-outline-primary">
+    <i class="bi bi-compass me-2"></i>Ir al catálogo
+  </a>
+</div>
+
+{% if pedidos %}
+  <div class="row g-4">
+    {% for p in pedidos %}
+      <div class="col-12">
+        <article class="jp-card jp-order-card jp-order-{{ p.estado }} overflow-hidden">
+          <div class="p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom">
+              <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="jp-mono fw-semibold px-3 py-1 rounded-3" style="background: var(--jp-surface-soft);">
+                  #{{ p.id|slice:"-6:"|upper }}
+                </span>
+                <span class="small text-body-secondary">
+                  <i class="bi bi-calendar3 me-1"></i>{{ p.fecha|slice:":16"|cut:"T" }}
+                </span>
+              </div>
+              {% include "tienda/_estado_badge.html" with estado=p.estado %}
+            </div>
+
+            <div class="row g-4 pt-3 align-items-center">
+              <div class="col-md-7">
+                <div class="small text-uppercase text-body-secondary fw-semibold mb-2" style="letter-spacing: 0.05em;">Artículos</div>
+                <div class="d-grid gap-2">
+                  {% for it in p.items %}
+                    <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded-3" style="background: var(--jp-surface-soft);">
+                      <span class="fw-medium">
+                        <i class="bi bi-box-seam me-2" style="color: var(--jp-terracotta);"></i>
+                        {{ it.nombre|default:"Producto" }}
+                        <span class="badge rounded-pill text-bg-light border ms-1">x{{ it.cantidad }}</span>
+                      </span>
+                      {% if it.precio_unitario %}
+                        <span class="jp-mono small text-body-secondary">${{ it.precio_unitario|floatformat:"0g" }} c/u</span>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="col-md-5">
+                {% if p.envio %}
+                  <div class="p-3 rounded-4 border mb-3" style="background: var(--jp-surface-soft);">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-geo-alt-fill me-1 text-primary"></i>Destino de envío</div>
+                    <div class="small text-body-secondary">{{ p.envio.direccion }}, {{ p.envio.ciudad }}</div>
+                    <div class="small text-body-secondary">Tel: {{ p.envio.telefono }}</div>
+                  </div>
+                {% endif %}
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="text-body-secondary fw-medium">Total pagado</span>
+                  <strong class="jp-price fs-4">${{ p.total|floatformat:"0g" }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="jp-card text-center py-5 px-4">
+    <div class="jp-icon-pill jp-icon-pill-lg mx-auto mb-3"><i class="bi bi-bag-heart"></i></div>
+    <h2 class="h4 mb-2">Aún no registras pedidos</h2>
+    <p class="text-body-secondary mb-4">Explora el catálogo y realiza tu primera compra directa.</p>
+    <a href="{% url 'catalogo' %}" class="btn btn-accent px-4">
+      <i class="bi bi-compass me-2"></i>Explorar productos
+    </a>
+  </div>
+{% endif %}
+{% endblock %}
