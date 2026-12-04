@@ -131,25 +131,10 @@ JWT_SECRET=clave-secreta-segura
 ADMIN_EMAILS=admin@ejemplo.com
 ```
 
-### 3. Iniciar la API (FastAPI)
 
-```powershell
-cd techgear_api
-uvicorn main:app --reload
-```
-
-Disponible en `http://127.0.0.1:8000` (Swagger en `http://127.0.0.1:8000/docs`).
-
-### 4. Iniciar la aplicación Web (Django)
-
-En otra terminal desde la raíz de `T2_API_Jacobo`:
-
-```powershell
-.\venv\Scripts\activate
-python manage.py runserver 8001
-```
-
-Disponible en `http://127.0.0.1:8001`.
+LINKS DE DESPLIEGUE:
+https://t2-fastapi-2ho3.onrender.com
+https://t2-fast-api-gamma.vercel.app/
 
 ---
 
