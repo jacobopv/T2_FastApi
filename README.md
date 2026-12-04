@@ -136,6 +136,14 @@ LINKS DE DESPLIEGUE:
 https://t2-fastapi-2ho3.onrender.com
 https://t2-fast-api-gamma.vercel.app/
 
+Usuarios:
+Admin:
+tucorreo@gmail.com
+Jaco123456
+
+Usuario:
+yeison3@gmail.com
+Yeison123456
 ---
 
 ## Autor
